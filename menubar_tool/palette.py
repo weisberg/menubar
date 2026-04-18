@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+
+_LOGGER = logging.getLogger("menubar")
 
 
 DEFAULT_PALETTE = [
@@ -50,11 +54,20 @@ def default_palette_path() -> Path:
 
 def load_palette(path: Path | None = None) -> list[PaletteEntry]:
     palette_path = path or default_palette_path()
+    if not palette_path.exists():
+        return parse_palette(DEFAULT_PALETTE)
+
     try:
         raw = yaml.safe_load(palette_path.read_text())
-        entries = raw.get("palette", raw) if isinstance(raw, dict) else raw
+    except (OSError, yaml.YAMLError):
+        _LOGGER.exception("could not read palette at %s; using default palette", palette_path)
+        return parse_palette(DEFAULT_PALETTE)
+
+    entries = raw.get("palette", raw) if isinstance(raw, dict) else raw
+    try:
         return parse_palette(entries)
-    except Exception:
+    except ValueError:
+        _LOGGER.exception("invalid palette at %s; using default palette", palette_path)
         return parse_palette(DEFAULT_PALETTE)
 
 

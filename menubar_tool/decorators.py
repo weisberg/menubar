@@ -38,7 +38,11 @@ def menubar_action(
 
 
 def action_from_decorated_function(func: Callable) -> MenuAction:
-    spec = getattr(func, "__menubar_action__")
+    spec = getattr(func, "__menubar_action__", None)
+    if spec is None:
+        raise ValueError(
+            f"{func.__qualname__} is not decorated with @menubar_action"
+        )
 
     def run(context: ActionContext) -> ActionResult:
         result = _call_decorated_function(func, spec, context)

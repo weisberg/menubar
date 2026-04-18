@@ -335,6 +335,7 @@ def toggle_action(action_id: str, title: str, getter, setter) -> MenuAction:
         requires=(),
         run=run,
         checked=getter,
+        rebuild_menu_after=True,
     )
 
 
@@ -355,6 +356,7 @@ def tolerance_action(value: float) -> MenuAction:
         requires=(),
         run=run,
         checked=lambda context, value=value: abs(context.preferences.image_tolerance() - value) < 0.0001,
+        rebuild_menu_after=True,
     )
 
 

@@ -88,6 +88,16 @@ class ImageFeatureTests(unittest.TestCase):
 
         self.assertIn("image.recolor_primary.custom_blue", registry.ids())
 
+    def test_load_palette_logs_when_yaml_is_invalid(self):
+        with TemporaryDirectory() as temp_dir:
+            palette_path = Path(temp_dir) / "colors.yaml"
+            palette_path.write_text("palette:\n  - label: Bad\n    hex: zzz")
+            with self.assertLogs("menubar", level="ERROR") as captured:
+                entries = load_palette(palette_path)
+
+        self.assertTrue(any("invalid palette" in line for line in captured.output))
+        self.assertTrue(any(entry.label == "Bright Red" for entry in entries if not entry.separator))
+
     def test_parse_palette_accepts_separators_without_fake_color(self):
         entries = parse_palette(
             [
@@ -100,6 +110,14 @@ class ImageFeatureTests(unittest.TestCase):
         self.assertEqual("One (#111111)", entries[0].title)
         self.assertTrue(entries[1].separator)
         self.assertEqual("Two (#222222)", entries[2].title)
+
+    def test_toggle_and_tolerance_actions_request_menu_rebuild(self):
+        actions = list(image_actions())
+        toggle = next(a for a in actions if a.id == "image.option.auto_crop")
+        tolerance_parent = next(a for a in actions if a.id == "image.tolerance")
+
+        self.assertTrue(toggle.rebuild_menu_after)
+        self.assertTrue(all(child.rebuild_menu_after for child in tolerance_parent.children))
 
     def test_remove_background_clears_corner_color(self):
         image = Image.new("RGBA", (3, 3), (255, 255, 255, 255))
