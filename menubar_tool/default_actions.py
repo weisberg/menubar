@@ -9,14 +9,20 @@ from .conversions import (
     normalize_whitespace,
 )
 from .extensions import register_sample_extensions
+from .discovery import discover_decorated_actions
+from .image_actions import register_image_actions
 from .logging_config import default_log_path
 from .models import ActionContext, ActionResult, MenuAction
 from .registry import ActionRegistry
 from .runtime import ActionTimeout, run_with_timeout
 
 
-def default_registry() -> ActionRegistry:
+def build_registry(root=None, logger=None, preferences=None) -> ActionRegistry:
     registry = ActionRegistry()
+    register_image_actions(
+        registry,
+        palette_path=preferences.image_palette_path() if preferences else None,
+    )
     for action in (
         MenuAction(
             id="clipboard.html_to_markdown",
@@ -63,7 +69,24 @@ def default_registry() -> ActionRegistry:
     ):
         registry.register(action)
     register_sample_extensions(registry)
+    if root is None:
+        from pathlib import Path
+
+        root = Path.cwd()
+    if logger is None:
+        import logging
+
+        logger = logging.getLogger("menubar")
+    for action in discover_decorated_actions(root, logger):
+        try:
+            registry.register(action)
+        except Exception:
+            logger.exception("could not register discovered action: %s", action.id)
     return registry
+
+
+def default_registry() -> ActionRegistry:
+    return build_registry()
 
 
 def html_to_markdown_action(context: ActionContext) -> ActionResult:
@@ -178,6 +201,7 @@ def copy_diagnostics_action(context: ActionContext) -> ActionResult:
         [
             f"Menubar {__version__}",
             f"Preferences: {context.preferences.path}",
+            f"Palette: {context.preferences.image_palette_path()}",
             f"Log: {default_log_path()}",
             f"Clipboard types: {', '.join(context.clipboard.available_types()) or 'unknown'}",
         ]

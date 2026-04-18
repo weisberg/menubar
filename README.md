@@ -22,7 +22,32 @@ Logs are written to:
 ~/Library/Logs/Menubar/menubar.log
 ```
 
+The default recolor palette is loaded from:
+
+```text
+config/colors.yaml
+```
+
 ## Current Actions
+
+Image actions:
+
+- Remove Background: Corner Color, White, Black, Majority Color
+- Crop to Visible
+- Crop with Padding: 5px, 10px, 20px, 40px, 60px, 80px, 2%, 5%, 10%, 15%, 25%
+- Trim Edges
+- Crop to Square
+- Make Image Square
+- Add Black Border
+- SVG to PNG: 100px, 250px, 512px, 1024px, 1500px
+- Recolor Primary to YAML palette color
+- Recolor All Visible to YAML palette color
+- Remove All (not just corners)
+- Invert B/W
+- Use BG Color for Black
+- Auto-Crop toggle
+- Always Square toggle
+- Tolerance: 2%, 5%, 10%, 15%, 20%
 
 Core actions:
 
@@ -72,6 +97,21 @@ Each extension module exposes a `register(registry)` function and adds one or mo
 
 Use these files as templates for new local actions. Add a module, expose `register(registry)`, and call it from `register_sample_extensions()` or another registry-loading function.
 
+## Dynamic Local Actions
+
+Drop local action modules into `actions/`, then choose `Reload All` from the menu. Functions decorated with `@menubar_action(...)` become menu items without editing the central registry.
+
+```python
+from menubar_tool.decorators import menubar_action
+
+
+@menubar_action(id="local.example.wrap", title="Wrap Text", category="Local")
+def wrap_text(text: str) -> str:
+    return f"<{text}>"
+```
+
+Decorated text actions can return a string, which is written back to the clipboard, or an `ActionResult` for custom success/failure behavior. Reload also refreshes preferences and the YAML recolor palette.
+
 ## Preferences
 
 Preferences are JSON. Missing values fall back to safe defaults.
@@ -82,6 +122,12 @@ Preferences are JSON. Missing values fall back to safe defaults.
   "success_feedback": "notification",
   "failure_feedback": "alert",
   "action_order": [],
+  "image": {
+    "auto_crop": true,
+    "always_square": false,
+    "tolerance": 0.05,
+    "palette_path": "config/colors.yaml"
+  },
   "actions": {
     "clipboard.html_to_markdown": {
       "enabled": true
@@ -121,5 +167,5 @@ extension.developer.url_decode
 The test suite covers the pure conversion and registry layers. It does not require the macOS menu bar app to be running.
 
 ```sh
-uv run --with markdownify python -m unittest
+uv run --with markdownify --with pillow --with pyyaml --with cairosvg python -m unittest discover -s tests
 ```

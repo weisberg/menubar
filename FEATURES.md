@@ -82,13 +82,15 @@ The image menu should follow this order.
 - `Recolor Primary to... >`
   - Replaces the primary detected visible color with a chosen color.
   - Best for icons, logos, and simple graphics.
-  - Uses the shared recolor palette listed below.
+  - Uses the shared recolor palette loaded from YAML.
 - `Recolor All Visible to... >`
   - Recolors all non-background visible pixels to a chosen color.
   - Best for converting a silhouette or monochrome asset.
-  - Uses the shared recolor palette listed below.
+  - Uses the shared recolor palette loaded from YAML.
 
 Shared recolor palette:
+
+The colors below are the starter/default palette captured from the screenshots. They must not be hardcoded in action code. Recolor and transformation colors should be loaded from a user-editable YAML file so the palette can change without code edits.
 
 - `Bright Red (#F6001E)`
 - `Red (#C20029)`
@@ -110,6 +112,15 @@ Shared recolor palette:
 - `42% Black (#979797)`
 - `58% Black (#6C6C6C)`
 - `100% Black (#000000)`
+
+YAML palette requirements:
+
+- The YAML file should preserve display order, labels, hex values, and separator positions.
+- Both `Recolor Primary to... >` and `Recolor All Visible to... >` should read from the same palette source.
+- Missing or invalid YAML should fall back to the starter palette and report a clear configuration warning.
+- Palette entries should support at minimum `label` and `hex` fields.
+- Separator entries should be representable without fake color values.
+- The selected palette file path should be documented in preferences or diagnostics.
 
 ### Pixel Cleanup
 
@@ -192,6 +203,17 @@ The tool should keep sample extensions as living examples of how to add local me
 
 - Action registry
   - Every menu action has a stable id, menu title, category, input requirements, and callback.
+- Dynamic action discovery
+  - The app must discover local Python action functions from the Menubar directory at startup.
+  - Discoverable functions should use a decorator-based API, such as `@menubar_action(...)`, so adding a new function can add a menu item without editing the app shell.
+  - Decorators should define the action id, menu title, category, input requirements, default enabled state, and any submenu metadata.
+  - Discovery should ignore private modules, cache folders, test files, and invalid actions with a clear log warning rather than crashing the menu bar app.
+- Dynamic reload
+  - The app must support reloading all runtime options without restarting the process.
+  - Reload should refresh preferences, YAML color palettes, discovered decorated actions, menu ordering, enabled/disabled state, toggles, tolerance, and submenu values.
+  - Reload may happen automatically when watched files change, through an explicit menu item, or both.
+  - The menu must include a manual reload option even if automatic reload is implemented.
+  - Reload failures should keep the previous working menu active and report a clear warning.
 - Preferences
   - Actions can be enabled, disabled, ordered, and configured through local preferences.
 - Notifications and alerts
@@ -202,7 +224,7 @@ The tool should keep sample extensions as living examples of how to add local me
 - Logging
   - Unexpected failures should be written to a local rotating log.
 - Reload preferences
-  - Preferences should be reloadable without restarting the app.
+  - Preferences, palettes, and decorated local actions should be reloadable without restarting the app.
 
 ## Image Feature Acceptance Criteria
 
@@ -211,7 +233,8 @@ The tool should keep sample extensions as living examples of how to add local me
 - `Remove Background >` contains `Corner Color`, `White`, `Black`, and `Majority Color` in that order.
 - `Crop with Padding >` contains `5px`, `10px`, `20px`, `40px`, `60px`, `80px`, separator, `2%`, `5%`, `10%`, `15%`, and `25%`.
 - `SVG to PNG >` contains `100px`, `250px`, `512px`, `1024px`, and `1500px`.
-- Both recolor submenus use the shared palette exactly as listed.
+- Both recolor submenus use the shared palette loaded from YAML, with the screenshot palette as the default fallback.
+- The YAML palette preserves color labels, hex values, display order, and separators.
 - `Auto-Crop` appears as a checkmarked persistent toggle and defaults on.
 - `Always Square` appears as a checkmarked persistent toggle and defaults off.
 - `Tolerance >` appears at the bottom after a separator, contains `2%`, `5%`, `10%`, `15%`, and `20%`, and defaults to checked `5%`.
@@ -219,3 +242,14 @@ The tool should keep sample extensions as living examples of how to add local me
 - Actions operate locally and do not upload image content.
 - Each image action has tests for the pure image-processing behavior where practical.
 - Any destructive-looking action, especially `Remove All (not just corners)`, has clear failure handling and predictable tolerance behavior.
+
+## Dynamic Extension Acceptance Criteria
+
+- Adding a new decorated Python function in the Menubar directory can create a new menu action without editing central registry code.
+- The decorator API supports at minimum action id, title, category, input requirements, and default enabled state.
+- Reload finds newly added decorated functions and removes actions whose functions were deleted or disabled.
+- Reload refreshes the YAML recolor palette and all preference-controlled menu state.
+- A manual reload menu option is always available.
+- Automatic reload is allowed, but it does not replace the manual menu option.
+- Invalid extension files or duplicate action ids do not crash the app; they are skipped with diagnostics.
+- If reload fails, the last valid menu remains usable.

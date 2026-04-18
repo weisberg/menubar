@@ -5,6 +5,9 @@
 #     "rumps",
 #     "markdownify",
 #     "pyobjc-framework-Cocoa",
+#     "pillow",
+#     "pyyaml",
+#     "cairosvg",
 # ]
 # ///
 

@@ -13,6 +13,12 @@ DEFAULT_PREFERENCES: dict[str, Any] = {
     "failure_feedback": "alert",
     "action_order": [],
     "actions": {},
+    "image": {
+        "auto_crop": True,
+        "always_square": False,
+        "tolerance": 0.05,
+        "palette_path": "config/colors.yaml",
+    },
 }
 
 
@@ -55,6 +61,10 @@ class Preferences:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self.data, indent=2, sort_keys=True) + "\n")
 
+    def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self.data, indent=2, sort_keys=True) + "\n")
+
     def is_action_enabled(self, action_id: str, default: bool = True) -> bool:
         action_preferences = self._action_preferences(action_id)
         enabled = action_preferences.get("enabled", default)
@@ -80,6 +90,38 @@ class Preferences:
     def failure_feedback(self) -> str:
         return self._feedback_mode("failure_feedback", "alert")
 
+    def image_auto_crop(self) -> bool:
+        return bool(self._image_preferences().get("auto_crop", True))
+
+    def image_always_square(self) -> bool:
+        return bool(self._image_preferences().get("always_square", False))
+
+    def image_tolerance(self) -> float:
+        value = self._image_preferences().get("tolerance", 0.05)
+        try:
+            return max(0.0, min(1.0, float(value)))
+        except (TypeError, ValueError):
+            return 0.05
+
+    def image_palette_path(self) -> Path:
+        value = self._image_preferences().get("palette_path", "config/colors.yaml")
+        path = Path(str(value)).expanduser()
+        if path.is_absolute():
+            return path
+        return Path.cwd() / path
+
+    def set_image_auto_crop(self, enabled: bool) -> None:
+        self._image_preferences()["auto_crop"] = bool(enabled)
+        self.save()
+
+    def set_image_always_square(self, enabled: bool) -> None:
+        self._image_preferences()["always_square"] = bool(enabled)
+        self.save()
+
+    def set_image_tolerance(self, tolerance: float) -> None:
+        self._image_preferences()["tolerance"] = max(0.0, min(1.0, float(tolerance)))
+        self.save()
+
     def _feedback_mode(self, key: str, default: str) -> str:
         value = self.data.get(key, default)
         if value in {"notification", "alert", "silent"}:
@@ -95,6 +137,13 @@ class Preferences:
             return {}
         return action_preferences
 
+    def _image_preferences(self) -> dict[str, Any]:
+        image = self.data.setdefault("image", {})
+        if not isinstance(image, dict):
+            self.data["image"] = {}
+            return self.data["image"]
+        return image
+
 
 def default_preferences_path() -> Path:
     return Path.home() / "Library" / "Application Support" / "Menubar" / "preferences.json"
@@ -105,6 +154,8 @@ def _merge_defaults(loaded: dict[str, Any]) -> dict[str, Any]:
     for key, value in loaded.items():
         if key == "actions" and isinstance(value, dict):
             merged["actions"] = value
+        elif key == "image" and isinstance(value, dict):
+            merged["image"] = {**deepcopy(DEFAULT_PREFERENCES["image"]), **value}
         else:
             merged[key] = value
     return merged

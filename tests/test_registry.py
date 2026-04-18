@@ -25,7 +25,7 @@ class RegistryTests(unittest.TestCase):
 
         ordered = registry.ordered_actions(preferences)
 
-        self.assertEqual("clipboard.html_to_markdown", ordered[0].id)
+        self.assertEqual("image.remove_background", ordered[0].id)
 
     def test_duplicate_action_ids_are_rejected(self):
         registry = ActionRegistry()

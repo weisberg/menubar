@@ -12,6 +12,10 @@ class ClipboardLike(Protocol):
 
     def write_text(self, text: str) -> None: ...
 
+    def read_image_bytes(self) -> tuple[bytes, str] | None: ...
+
+    def write_png(self, png_bytes: bytes) -> None: ...
+
     def available_types(self) -> list[str]: ...
 
 
@@ -43,5 +47,8 @@ class MenuAction:
     title: str
     category: str
     requires: tuple[str, ...]
-    run: Callable[[ActionContext], ActionResult]
+    run: Callable[[ActionContext], ActionResult] | None = None
     enabled_by_default: bool = True
+    children: tuple["MenuAction", ...] = ()
+    checked: Callable[[ActionContext], bool] | None = None
+    separator: bool = False

@@ -30,6 +30,26 @@ class Clipboard:
         self._pasteboard.clearContents()
         self._pasteboard.setString_forType_(text, NSPasteboardTypeString)
 
+    def read_image_bytes(self) -> tuple[bytes, str] | None:
+        image_types = [
+            "public.png",
+            "public.tiff",
+            "public.jpeg",
+            "public.jpg",
+        ]
+        for image_type in image_types:
+            data = self._pasteboard.dataForType_(image_type)
+            if data is not None:
+                return bytes(data), image_type
+        return None
+
+    def write_png(self, png_bytes: bytes) -> None:
+        from Foundation import NSData
+
+        data = NSData.dataWithBytes_length_(png_bytes, len(png_bytes))
+        self._pasteboard.clearContents()
+        self._pasteboard.setData_forType_(data, "public.png")
+
     def available_types(self) -> list[str]:
         try:
             return [str(item) for item in self._pasteboard.types()]
