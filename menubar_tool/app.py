@@ -57,11 +57,7 @@ class MenuBarApp(rumps.App):
         self.menu.add(rumps.MenuItem("Quit", callback=self.quit_app))
 
     def _clear_menu(self) -> None:
-        try:
-            self.menu.clear()
-        except AttributeError:
-            for key in list(self.menu.keys()):
-                del self.menu[key]
+        self.menu.clear()
 
     def _group_enabled_actions(self) -> OrderedDict[str, list[MenuAction]]:
         grouped: OrderedDict[str, list[MenuAction]] = OrderedDict()
@@ -126,9 +122,7 @@ class MenuBarApp(rumps.App):
             )
 
         self.feedback.deliver(result)
-        if result.ok and (
-            action.id.startswith("image.option.") or action.id.startswith("image.tolerance.")
-        ):
+        if result.ok and action.rebuild_menu_after:
             self._build_menu()
 
     def open_preferences(self, _sender) -> None:

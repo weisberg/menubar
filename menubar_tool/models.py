@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Callable, Protocol
+from typing import TYPE_CHECKING, Callable, Protocol
+
+
+if TYPE_CHECKING:
+    from .preferences import Preferences
 
 
 class ClipboardLike(Protocol):
@@ -37,7 +41,7 @@ class ActionResult:
 @dataclass(frozen=True)
 class ActionContext:
     clipboard: ClipboardLike
-    preferences: object
+    preferences: "Preferences"
     logger: logging.Logger
 
 
@@ -52,3 +56,4 @@ class MenuAction:
     children: tuple["MenuAction", ...] = ()
     checked: Callable[[ActionContext], bool] | None = None
     separator: bool = False
+    rebuild_menu_after: bool = False

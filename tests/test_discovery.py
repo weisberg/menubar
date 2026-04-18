@@ -1,9 +1,14 @@
 import logging
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from menubar_tool.discovery import discover_decorated_actions
+from menubar_tool.discovery import (
+    LOCAL_MODULE_PREFIX,
+    _module_name_for_path,
+    discover_decorated_actions,
+)
 from menubar_tool.models import ActionContext
 from menubar_tool.preferences import Preferences
 
@@ -83,6 +88,18 @@ class DiscoveryTests(unittest.TestCase):
 
         self.assertTrue(result.ok)
         self.assertEqual("<hello>", clipboard.writes[0])
+
+
+    def test_module_name_is_deterministic_per_path(self):
+        path = Path("/tmp/menubar_actions/example.py")
+        self.assertEqual(_module_name_for_path(path), _module_name_for_path(path))
+
+    def test_discovery_purges_stale_local_modules(self):
+        sys.modules[f"{LOCAL_MODULE_PREFIX}stale"] = object()  # type: ignore[assignment]
+        with TemporaryDirectory() as temp_dir:
+            discover_decorated_actions(Path(temp_dir), logging.getLogger("test"))
+
+        self.assertNotIn(f"{LOCAL_MODULE_PREFIX}stale", sys.modules)
 
 
 if __name__ == "__main__":

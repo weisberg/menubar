@@ -24,6 +24,38 @@ class Clipboard:
 
         return self._read_string(NSPasteboardTypeString)
 
+    def read_rich_as_plain_text(self) -> str | None:
+        from AppKit import (
+            NSAttributedString,
+            NSHTMLTextDocumentType,
+            NSPasteboardTypeHTML,
+            NSPasteboardTypeRTF,
+            NSRTFTextDocumentType,
+        )
+
+        for pasteboard_type, document_type in (
+            (NSPasteboardTypeRTF, NSRTFTextDocumentType),
+            (NSPasteboardTypeHTML, NSHTMLTextDocumentType),
+        ):
+            data = self._pasteboard.dataForType_(pasteboard_type)
+            if data is None:
+                continue
+            attributed, _attrs, error = (
+                NSAttributedString.alloc().initWithData_options_documentAttributes_error_(
+                    data,
+                    {"DocumentType": document_type},
+                    None,
+                    None,
+                )
+            )
+            if attributed is None:
+                continue
+            value = attributed.string()
+            if value is None:
+                continue
+            return str(value)
+        return None
+
     def write_text(self, text: str) -> None:
         from AppKit import NSPasteboardTypeString
 

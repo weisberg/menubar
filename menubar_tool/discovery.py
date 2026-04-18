@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import inspect
 import logging
@@ -19,9 +20,11 @@ SKIPPED_DIRS = {
     "menubar_tool",
 }
 SKIPPED_FILES = {"menubar.py"}
+LOCAL_MODULE_PREFIX = "menubar_local_"
 
 
 def discover_decorated_actions(root: Path, logger: logging.Logger) -> list[MenuAction]:
+    _purge_stale_local_modules()
     actions: list[MenuAction] = []
     for path in candidate_action_files(root):
         try:
@@ -55,7 +58,7 @@ def candidate_action_files(root: Path) -> list[Path]:
 
 
 def load_module_from_path(path: Path):
-    module_name = f"menubar_local_{abs(hash(path))}"
+    module_name = _module_name_for_path(path)
     spec = importlib.util.spec_from_file_location(module_name, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"Could not import {path}.")
@@ -64,6 +67,16 @@ def load_module_from_path(path: Path):
     sys.modules[module_name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def _module_name_for_path(path: Path) -> str:
+    digest = hashlib.sha1(str(path.resolve()).encode("utf-8")).hexdigest()[:16]
+    return f"{LOCAL_MODULE_PREFIX}{digest}"
+
+
+def _purge_stale_local_modules() -> None:
+    for name in [name for name in sys.modules if name.startswith(LOCAL_MODULE_PREFIX)]:
+        del sys.modules[name]
 
 
 def _python_files(root: Path) -> list[Path]:

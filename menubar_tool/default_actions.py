@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+
 from . import __version__
 from .conversions import (
     ConversionError,
@@ -11,13 +14,18 @@ from .conversions import (
 from .extensions import register_sample_extensions
 from .discovery import discover_decorated_actions
 from .image_actions import register_image_actions
-from .logging_config import default_log_path
+from .logging_config import LOGGER_NAME, default_log_path
 from .models import ActionContext, ActionResult, MenuAction
+from .preferences import Preferences
 from .registry import ActionRegistry
 from .runtime import ActionTimeout, run_with_timeout
 
 
-def build_registry(root=None, logger=None, preferences=None) -> ActionRegistry:
+def build_registry(
+    root: Path | None = None,
+    logger: logging.Logger | None = None,
+    preferences: Preferences | None = None,
+) -> ActionRegistry:
     registry = ActionRegistry()
     register_image_actions(
         registry,
@@ -70,13 +78,9 @@ def build_registry(root=None, logger=None, preferences=None) -> ActionRegistry:
         registry.register(action)
     register_sample_extensions(registry)
     if root is None:
-        from pathlib import Path
-
         root = Path.cwd()
     if logger is None:
-        import logging
-
-        logger = logging.getLogger("menubar")
+        logger = logging.getLogger(LOGGER_NAME)
     for action in discover_decorated_actions(root, logger):
         try:
             registry.register(action)
@@ -162,17 +166,20 @@ def normalize_whitespace_action(context: ActionContext) -> ActionResult:
 
 
 def rich_text_to_plain_text_action(context: ActionContext) -> ActionResult:
-    text = context.clipboard.read_text()
-    if not text:
+    extract_rich = getattr(context.clipboard, "read_rich_as_plain_text", None)
+    plain = extract_rich() if callable(extract_rich) else None
+    if not plain:
+        plain = context.clipboard.read_text()
+    if not plain:
         return ActionResult.failure(
             "No Text Found",
             "The clipboard does not contain text that can be flattened.",
         )
 
-    context.clipboard.write_text(text)
+    context.clipboard.write_text(plain)
     return ActionResult.success(
         "Clipboard Updated",
-        "Clipboard text was rewritten as plain text.",
+        "Rich text was flattened to plain text on the clipboard.",
     )
 
 

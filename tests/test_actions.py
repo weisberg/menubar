@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from menubar_tool.default_actions import (
     clean_markdown_action,
     html_to_markdown_action,
+    rich_text_to_plain_text_action,
     url_to_markdown_link_action,
 )
 from menubar_tool.models import ActionContext
@@ -28,6 +29,9 @@ class FakeClipboard:
     def write_text(self, text):
         self.writes.append(text)
         self.text = text
+
+    def read_rich_as_plain_text(self):
+        return getattr(self, "rich_plain", None)
 
     def available_types(self):
         return ["fake"]
@@ -69,6 +73,31 @@ class ActionTests(unittest.TestCase):
 
         self.assertTrue(result.ok)
         self.assertEqual("- first\n\n- second", clipboard.writes[0])
+
+    def test_rich_text_action_prefers_extracted_plain_text(self):
+        clipboard = FakeClipboard(text="ignored plain")
+        clipboard.rich_plain = "from rtf"
+        with self.context(clipboard) as context:
+            result = rich_text_to_plain_text_action(context)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(["from rtf"], clipboard.writes)
+
+    def test_rich_text_action_falls_back_to_plain_text(self):
+        clipboard = FakeClipboard(text="just plain")
+        with self.context(clipboard) as context:
+            result = rich_text_to_plain_text_action(context)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(["just plain"], clipboard.writes)
+
+    def test_rich_text_action_fails_when_clipboard_empty(self):
+        clipboard = FakeClipboard()
+        with self.context(clipboard) as context:
+            result = rich_text_to_plain_text_action(context)
+
+        self.assertFalse(result.ok)
+        self.assertEqual([], clipboard.writes)
 
     def test_url_to_markdown_link_action_uses_html_title(self):
         clipboard = FakeClipboard(
