@@ -59,7 +59,7 @@ def load_palette(path: Path | None = None) -> list[PaletteEntry]:
 
     try:
         raw = yaml.safe_load(palette_path.read_text())
-    except (OSError, yaml.YAMLError):
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
         _LOGGER.exception("could not read palette at %s; using default palette", palette_path)
         return parse_palette(DEFAULT_PALETTE)
 

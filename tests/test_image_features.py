@@ -98,6 +98,16 @@ class ImageFeatureTests(unittest.TestCase):
         self.assertTrue(any("invalid palette" in line for line in captured.output))
         self.assertTrue(any(entry.label == "Bright Red" for entry in entries if not entry.separator))
 
+    def test_load_palette_falls_back_when_file_is_not_utf8(self):
+        with TemporaryDirectory() as temp_dir:
+            palette_path = Path(temp_dir) / "colors.yaml"
+            palette_path.write_bytes(b"\xff\xfe\x00\x01not utf-8")
+            with self.assertLogs("menubar", level="ERROR") as captured:
+                entries = load_palette(palette_path)
+
+        self.assertTrue(any("could not read palette" in line for line in captured.output))
+        self.assertTrue(any(entry.label == "Bright Red" for entry in entries if not entry.separator))
+
     def test_parse_palette_accepts_separators_without_fake_color(self):
         entries = parse_palette(
             [
