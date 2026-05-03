@@ -27,6 +27,7 @@ class Clipboard:
     def read_rich_as_plain_text(self) -> str | None:
         from AppKit import (
             NSAttributedString,
+            NSDocumentTypeDocumentAttribute,
             NSHTMLTextDocumentType,
             NSPasteboardTypeHTML,
             NSPasteboardTypeRTF,
@@ -43,7 +44,7 @@ class Clipboard:
             attributed, _attrs, error = (
                 NSAttributedString.alloc().initWithData_options_documentAttributes_error_(
                     data,
-                    {"DocumentType": document_type},
+                    {NSDocumentTypeDocumentAttribute: document_type},
                     None,
                     None,
                 )
